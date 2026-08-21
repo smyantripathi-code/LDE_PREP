@@ -166,22 +166,72 @@ html, body {
 }
 
 /* ── DOMAIN PILLS ── */
-#pills-wrap {
-  flex-shrink: 0;
-  display: flex; gap: 6px; padding: 0 16px 10px;
-  overflow-x: auto; scrollbar-width: none;
-  background: var(--bg);
+/* Filter button + menu */
+#filter-btn { position: relative; }
+#filter-btn.active-mode svg { stroke: var(--accent); }
+.filter-count {
+  position: absolute; top: -4px; right: -4px;
+  min-width: 15px; height: 15px; padding: 0 4px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 10px; background: var(--accent); color: #fff;
+  font-size: 9px; font-weight: 800; border: 2px solid var(--bg);
 }
-#pills-wrap::-webkit-scrollbar { display: none; }
-.pill {
-  flex-shrink: 0; padding: 5px 12px; border-radius: 20px;
-  font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em;
-  background: var(--surface); color: var(--sub);
-  border: 1px solid var(--border); cursor: pointer;
-  transition: all 0.15s; white-space: nowrap;
+#filter-menu {
+  position: fixed; top: 74px; right: 14px; z-index: 120;
+  width: min(320px, calc(100vw - 28px));
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 16px; padding: 12px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.28);
+  display: none;
 }
-.pill.on { background: var(--accent); color: #fff; border-color: var(--accent); }
-.pill:active { opacity: 0.75; }
+#filter-menu.open { display: block; }
+.filter-section-title {
+  font-size: 10px; font-weight: 800; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--sub); margin: 4px 6px 8px;
+}
+.filter-options { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.filter-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 11px; border-radius: 10px;
+  background: var(--bg); color: var(--sub); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.filter-option.on { background: var(--accent-dim); border-color: var(--accent); color: var(--text); }
+.filter-option .check { opacity: 0; color: var(--accent); font-size: 13px; }
+.filter-option.on .check { opacity: 1; }
+.filter-divider { height: 1px; background: var(--border); margin: 10px 0; }
+.filter-domain-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+/* Timed practice */
+#timer-btn.active-mode svg { stroke: var(--accent); }
+#timer-wrap {
+  display: none; align-items: center; gap: 7px;
+  padding: 0 16px 8px; background: var(--bg);
+}
+#timer-wrap.show { display: flex; }
+#timer-label {
+  font-size: 11px; color: var(--sub); font-weight: 700; letter-spacing: .04em;
+}
+#timer-display {
+  margin-left: auto; min-width: 62px; text-align: center;
+  padding: 5px 9px; border-radius: 9px;
+  background: var(--surface); border: 1px solid var(--border);
+  color: var(--text); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+#timer-display.warn { color: var(--wrong); border-color: rgba(239,68,68,.35); }
+#timer-exit {
+  padding: 5px 9px; border-radius: 9px; background: transparent;
+  border: 1px solid var(--border); color: var(--sub); font-size: 11px; font-weight: 800; cursor: pointer;
+}
+
+/* Previously answered status */
+.answer-status {
+  font-size: 10px; font-weight: 800; letter-spacing: .04em;
+  color: var(--sub); background: var(--surface2);
+  border: 1px solid var(--border); padding: 3px 8px; border-radius: 20px;
+}
+.answer-status.correct { color: var(--correct); border-color: rgba(34,197,94,.3); background: rgba(34,197,94,.08); }
+.answer-status.incorrect { color: var(--wrong); border-color: rgba(239,68,68,.28); background: rgba(239,68,68,.07); }
 
 /* ── CARD VIEWPORT ── */
 #viewport {
@@ -452,6 +502,43 @@ html, body {
       <div class="top-btn" id="shuffle-btn" onclick="toggleShuffle()" title="Shuffle">
         <svg viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
       </div>
+
+      <!-- Timed practice -->
+      <div class="top-btn" id="timer-btn" onclick="openTimedPractice()" title="Timed practice">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 15 15"/><line x1="9" y1="3" x2="15" y2="3"/><line x1="12" y1="3" x2="12" y2="5"/></svg>
+      </div>
+
+      <!-- Filter -->
+      <div class="top-btn" id="filter-btn" onclick="toggleFilterMenu(event)" title="Filter">
+        <svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+        <span class="filter-count" id="filter-count" style="display:none">1</span>
+      </div>
+    </div>
+    <div id="filter-menu">
+      <div class="filter-section-title">Practice set</div>
+      <div class="filter-options">
+        <button class="filter-option on" data-filter="ALL" data-group="type" onclick="selectFilter('type','ALL')">All <span class="check">✓</span></button>
+        <button class="filter-option" data-filter="UNANSWERED" data-group="type" onclick="selectFilter('type','UNANSWERED')">Unanswered <span class="check">✓</span></button>
+        <button class="filter-option" data-filter="INCORRECT" data-group="type" onclick="selectFilter('type','INCORRECT')">Incorrect <span class="check">✓</span></button>
+        <button class="filter-option" data-filter="SAVED" data-group="type" onclick="selectFilter('type','SAVED')">Saved <span class="check">✓</span></button>
+      </div>
+      <div class="filter-divider"></div>
+      <div class="filter-section-title">Domain</div>
+      <div class="filter-domain-grid">
+        <button class="filter-option on" data-filter="ALL" data-group="domain" onclick="selectFilter('domain','ALL')">All <span class="check">✓</span></button>
+        <button class="filter-option" data-filter="1-A" data-group="domain" onclick="selectFilter('domain','1-A')">1-A <span class="check">✓</span></button>
+        <button class="filter-option" data-filter="1-B" data-group="domain" onclick="selectFilter('domain','1-B')">1-B <span class="check">✓</span></button>
+        <button class="filter-option" data-filter="1-C" data-group="domain" onclick="selectFilter('domain','1-C')">1-C <span class="check">✓</span></button>
+        <button class="filter-option" data-filter="1-D" data-group="domain" onclick="selectFilter('domain','1-D')">1-D <span class="check">✓</span></button>
+        <button class="filter-option" data-filter="2-A" data-group="domain" onclick="selectFilter('domain','2-A')">2-A <span class="check">✓</span></button>
+        <button class="filter-option" data-filter="2-B" data-group="domain" onclick="selectFilter('domain','2-B')">2-B <span class="check">✓</span></button>
+        <button class="filter-option" data-filter="2-C" data-group="domain" onclick="selectFilter('domain','2-C')">2-C <span class="check">✓</span></button>
+        <button class="filter-option" data-filter="3-A" data-group="domain" onclick="selectFilter('domain','3-A')">3-A <span class="check">✓</span></button>
+        <button class="filter-option" data-filter="3-B" data-group="domain" onclick="selectFilter('domain','3-B')">3-B <span class="check">✓</span></button>
+        <button class="filter-option" data-filter="3-C" data-group="domain" onclick="selectFilter('domain','3-C')">3-C <span class="check">✓</span></button>
+        <button class="filter-option" data-filter="4-A" data-group="domain" onclick="selectFilter('domain','4-A')">4-A <span class="check">✓</span></button>
+        <button class="filter-option" data-filter="4-B" data-group="domain" onclick="selectFilter('domain','4-B')">4-B <span class="check">✓</span></button>
+      </div>
     </div>
     <div id="search-wrap">
       <input id="search-input" type="search" placeholder="Search questions..." oninput="handleSearch(this.value)">
@@ -464,22 +551,7 @@ html, body {
     <div id="prog-label">Q 1 / 200</div>
   </div>
 
-  <!-- DOMAIN PILLS -->
-  <div id="pills-wrap">
-    <div class="pill on" data-domain="ALL" onclick="filterDomain(this)">All</div>
-    <div class="pill" data-domain="1-A" onclick="filterDomain(this)">1-A</div>
-    <div class="pill" data-domain="1-B" onclick="filterDomain(this)">1-B</div>
-    <div class="pill" data-domain="1-C" onclick="filterDomain(this)">1-C</div>
-    <div class="pill" data-domain="1-D" onclick="filterDomain(this)">1-D</div>
-    <div class="pill" data-domain="2-A" onclick="filterDomain(this)">2-A</div>
-    <div class="pill" data-domain="2-B" onclick="filterDomain(this)">2-B</div>
-    <div class="pill" data-domain="2-C" onclick="filterDomain(this)">2-C</div>
-    <div class="pill" data-domain="3-A" onclick="filterDomain(this)">3-A</div>
-    <div class="pill" data-domain="3-B" onclick="filterDomain(this)">3-B</div>
-    <div class="pill" data-domain="3-C" onclick="filterDomain(this)">3-C</div>
-    <div class="pill" data-domain="4-A" onclick="filterDomain(this)">4-A</div>
-    <div class="pill" data-domain="4-B" onclick="filterDomain(this)">4-B</div>
-  </div>
+  <div id="timer-wrap"><div id="timer-label">Timed Practice</div><div id="timer-display">--:--</div><button id="timer-exit" onclick="stopTimedPractice()">Exit</button></div>
 
   <!-- CARD VIEWPORT -->
   <div id="viewport">
@@ -501,6 +573,28 @@ html, body {
       Stats
     </button>
   </div>
+</div>
+
+<!-- TIMED PRACTICE OVERLAY -->
+<div id="timed-page" class="overlay-page">
+  <div class="ov-header">
+    <div class="ov-title">Timed Practice</div>
+    <div class="ov-close" onclick="closeTimedPractice()">&#x2715;</div>
+  </div>
+  <div class="stat-block">
+    <div class="stat-lbl">Current set</div>
+    <div style="font-size:14px;line-height:1.5;color:var(--text);" id="timed-set-note">Choose a timed session from your current question set.</div>
+  </div>
+  <div class="stat-block">
+    <div class="stat-lbl">Session length</div>
+    <div class="filter-options" style="margin-top:8px;">
+      <button class="filter-option on" data-timed-count="10" onclick="selectTimedCount(this)">10 Q <span class="check">✓</span></button>
+      <button class="filter-option" data-timed-count="25" onclick="selectTimedCount(this)">25 Q <span class="check">✓</span></button>
+      <button class="filter-option" data-timed-count="50" onclick="selectTimedCount(this)">50 Q <span class="check">✓</span></button>
+    </div>
+    <button class="reset-btn" style="margin-top:12px;background:var(--accent);color:#fff;border-color:var(--accent);" onclick="startTimedPractice()">Start Timed Practice</button>
+  </div>
+  <div class="empty-state" style="margin-top:12px;">The timer starts when you begin.<br>Each question keeps its normal answer and explanation behavior.</div>
 </div>
 
 <!-- STATS OVERLAY -->
@@ -575,7 +669,7 @@ html, body {
 // ═══════════════════════
 const QUESTIONS = [
   // ── DOMAIN 1-A: Quality Assurance ──
-  { id:1, domain:"1-A", text:"Under CLIA requirements for proficiency testing, a histocompatibility laboratory receives an unsuccessful PT evaluation. Which statement BEST describes the laboratory's responsibility?", choices:["A. A single unsuccessful PT event has no consequence unless the laboratory fails two consecutive events", "B. ASHI accreditation exempts the laboratory from any CLIA consequences related to PT performance", "C. The laboratory must automatically suspend all patient testing for 60 days and completely revalidate every method", "D. The laboratory must investigate the unsuccessful performance, take appropriate corrective action, and meet applicable CLIA requirements for demonstrating satisfactory performance"], answer:"D" },
+  { id:1, domain:"1-A", text:"Under CLIA regulations, a histocompatibility laboratory that fails an external proficiency testing event must take corrective action and demonstrate satisfactory performance within which timeframe to avoid sanctions?", choices:["A. No corrective action is required for a single PT failure; sanctions begin only after two consecutive failures", "B. PT failure has no regulatory consequence if the laboratory holds ASHI accreditation", "C. The laboratory must suspend patient testing for 60 days and revalidate all methods before resuming", "D. Submit a corrective action plan to CMS within 30 days and demonstrate satisfactory performance by the next PT event"], answer:"D" },
   { id:2, domain:"1-A", text:"A laboratory director reviewing QC charts notices that the positive control MFI for HLA-DRB1 SAB testing has progressively increased over 15 consecutive runs, remaining within 2 SD but violating the 10x Westgard rule. The MOST appropriate action is:", choices:["A. Expand the control limits to 3 SD to accommodate natural reagent variability", "B. Report all results with a disclaimer that QC trending is under review", "C. Continue testing; all values are within 2 SD of the mean, which is the only criterion that matters", "D. Investigate the source of the upward trend before it crosses the control limit and becomes clinically significant"], answer:"D" },
   { id:3, domain:"1-A", text:"An ASHI accreditation inspector identifies that the laboratory's nonconforming event (NCE) reports do not include a documented monitoring plan to verify that corrective actions were effective. This finding represents:", choices:["A. A critical deficiency because without monitoring, corrective actions cannot be verified as preventing recurrence", "B. An acceptable practice; ASHI does not require monitoring plans for NCEs involving reagent issues", "C. Not a deficiency; NCE monitoring is voluntary under ASHI standards", "D. A minor administrative deficiency that can be resolved at the next annual review"], answer:"A" },
   { id:4, domain:"1-A", text:"A laboratory director receives notification of a commercial SAB bead lot recall for false-negative DQ2 results. Which patient population is at GREATEST clinical risk from this recall?", choices:["A. Post-HSCT patients undergoing chimerism monitoring who had SAB testing performed with the recalled lot", "B. Patients awaiting platelet transfusion with HLA refractoriness who had typing performed with the recalled lot", "C. Non-sensitized first-time kidney transplant recipients who had SAB testing performed with the recalled lot", "D. Sensitized patients with anti-DQ2 antibodies whose transplant decisions were based on a false-negative result from the recalled lot"], answer:"D" },
@@ -603,9 +697,9 @@ const QUESTIONS = [
   // ── DOMAIN 2-A: Interpretation of Results ──
   { id:23, domain:"2-A", text:"A patient's SAB testing shows anti-HLA-B*44:02 at MFI 14,500. The transplant program asks whether a deceased donor typed as HLA-A*02:01, A*11:01, B*44:03, B*57:01, DRB1*04:01, DRB1*15:01 is acceptable. The laboratory director MOST appropriately responds:", choices:["A. The donor is acceptable because the MFI of 14,500 is below most centers' transplant thresholds", "B. The donor is acceptable because the patient's DSA targets B*44:02 specifically, not B*44:03", "C. The donor requires a prospective crossmatch before acceptance because B*44:02 and B*44:03 share the 44Ke4 public epitope and cross-reactive…", "D. The donor is unacceptable; all B44 split antigens share identical epitopes and must be avoided"], answer:"C" },
   { id:24, domain:"2-A", text:"A renal transplant candidate with cPRA 0% is scheduled for a living donor kidney transplant. The donor and recipient are not related. Per current evidence, the MOST appropriate crossmatch strategy is:", choices:["A. Virtual crossmatch based on complete high-resolution typing and SAB testing is adequate", "B. Prospective AHG-CDC crossmatch must be performed on all transplants regardless of sensitization history", "C. Flow crossmatch is mandatory for all living donor transplants per UNOS policy", "D. AHG-CDC crossmatch only; flow crossmatch is not necessary for non-sensitized patients"], answer:"A" },
-  { id:25, domain:"2-A", text:"A deceased donor is typed as HLA-DQB1*03:01 (DQ7). A recipient has an anti-DQ8 antibody (anti-DQB1*03:02) at MFI 4,200 and no independently identified anti-DQ7 antibody. Before declaring the virtual crossmatch negative, what is MOST important?", choices:["A. Declare it indeterminate because all DQ antibodies require a prospective crossmatch", "B. Declare it positive because any DQ antibody above an MFI of 2,000 reacts with every DQ3 antigen", "C. Evaluate the antibody's epitope specificity and known DQ7/DQ8 cross-reactivity before determining whether the donor carries a relevant target", "D. Declare it negative solely because the reported antibody specificity is DQ8 rather than DQ7"], answer:"C" },
+  { id:25, domain:"2-A", text:"A deceased donor is typed as HLA-DQB1*03:01 (DQ7). A recipient waiting has anti-DQ8 (anti-DQB1*03:02) at MFI 4,200 with no anti-DQ7 detected. The virtual crossmatch SHOULD be declared:", choices:["A. Indeterminate; anti-DQ antibodies always require prospective crossmatch confirmation", "B. Positive; any DQ antibody above MFI 2,000 should result in a positive virtual crossmatch for all DQ antigens", "C. Positive; DQ7 and DQ8 share epitopes and cross-reactive antibodies are expected", "D. Negative; the donor carries DQ7 (DQB1*03:01), not DQ8 (DQB1*03:02), which is the target of the patient's DSA"], answer:"D" },
   { id:26, domain:"2-A", text:"A kidney allograft biopsy at 3 months post-transplant shows peritubular capillary C4d deposition with microvascular inflammation. DSA testing reveals anti-HLA-DR15 at MFI 7,800. The interpretive comment on the laboratory report SHOULD state:", choices:["A. C4d deposition at 3 months is expected and does not indicate rejection", "B. Anti-DR15 at this MFI level is not clinically significant and requires no action", "C. C4d staining without tubulitis does not meet criteria for AMR; the DSA is an incidental finding", "D. These findings are consistent with antibody-mediated rejection; the correlation of DSA with C4d and microvascular inflammation supports this diagnosis"], answer:"D" },
-  { id:27, domain:"2-A", text:"A recipient is typed as HLA-A*02:01, A*24:02 and a donor is HLA-A*24:02 homozygous. In an HSCT graft-versus-host (GvH) analysis, how is this mismatch BEST characterized?", choices:["A. A unidirectional GvH mismatch because the donor lacks A*02:01, which is present in the recipient", "B. No mismatch because donor and recipient share HLA-A*24:02", "C. A bidirectional mismatch because both donor and recipient possess unique HLA-A alleles", "D. A unidirectional host-versus-graft mismatch because the recipient recognizes donor A*24:02 as foreign"], answer:"A" },
+  { id:27, domain:"2-A", text:"A patient typed as HLA-A*02:01, A*24:02 is to receive a bone marrow transplant from a donor typed as HLA-A*24:02, A*24:02 (homozygous). In a GvH analysis for HSCT, this mismatch is best characterized as:", choices:["A. A unidirectional GvH mismatch; the donor lacks A*02:01, meaning donor T cells do not recognize this antigen", "B. No mismatch; they share A*24:02", "C. A bidirectional mismatch; both donor and recipient differ", "D. A unidirectional HvG mismatch; recipient has A*02:01 not present in the donor"], answer:"D" },
   { id:28, domain:"2-A", text:"A patient with anti-HLA-C*07:02 at MFI 2,800 is being evaluated for a deceased donor kidney. The donor is typed as C*07:02 at allele level. Before declaring a virtual crossmatch positive, the MOST important confirmatory step is:", choices:["A. Confirm that the MFI 2,800 is consistently reproducible across multiple testing dates and check bead-specific background; evaluate C1q status and correlate", "B. Declare the virtual crossmatch positive immediately; any detectable anti-HLA-C above the cut-off is an absolute contraindication", "C. Ignore anti-HLA-C antibodies; they are not capable of causing AMR in renal allografts", "D. Perform a prospective CDC crossmatch; virtual crossmatch is never valid for C-locus antibodies"], answer:"A" },
   { id:29, domain:"2-A", text:"A recipient develops donor-specific antibody against HLA-DQ7 (MFI 5,600) at 16 months post-transplant. A concurrent protocol biopsy shows no pathological findings. The MOST appropriate interpretive note is:", choices:["A. The result indicates the patient is developing tolerance; immunosuppression may be safely reduced", "B. The biopsy excludes rejection; the dnDSA is not clinically significant with a negative biopsy", "C. De novo DSA with negative biopsy may represent subclinical sensitization preceding clinical AMR", "D. MFI 5,600 against DQ7 is below clinical significance thresholds; no further action is needed"], answer:"C" },
   { id:30, domain:"2-A", text:"A patient's T-cell flow crossmatch channel shift is 38 channels (laboratory cut-off: 40 channels) and the B-cell flow crossmatch is strongly positive (channel shift 210). SAB testing shows anti-HLA-DQ2 at MFI 3,600 and anti-DPB1*04:01 at MFI 2,900. The MOST accurate interpretation is:", choices:["A. The B-cell positive crossmatch indicates non-specific IgG binding from a secondary antibody artifact", "B. The crossmatch is indeterminate; both the T-cell and B-cell results must exceed cut-off for a positive crossmatch", "C. The flow crossmatch is negative because the T-cell channel shift is below cut-off; the B-cell positive is a false positive", "D. The isolated B-cell positive flow crossmatch is consistent with Class II antibodies (anti-DQ, anti-DP) which are expressed on B cells but not T cells"], answer:"D" },
@@ -640,7 +734,7 @@ const QUESTIONS = [
   { id:54, domain:"3-C", text:"A laboratory director approves a deviation from the standard CDC crossmatch protocol to use a rapid 1-hour method for a critically ill patient when the standard 3-hour protocol would delay a life-saving transplant. The laboratory director MUST:", choices:["A. Document the clinical justification in writing; report the result with explicit notation that the rapid protocol was used and has reduced sensitivity compared to the standard method", "B. Refuse the deviation; no protocol modification is permitted regardless of clinical urgency", "C. Delegate the deviation decision to the transplant surgeon without laboratory director involvement", "D. Perform only the rapid protocol without additional documentation since urgency supersedes standard requirements"], answer:"A" },
   { id:55, domain:"3-C", text:"A laboratory implements a new NGS allele-calling software update. According to ASHI standards, this change requires:", choices:["A. Full repeat of all original validation studies; partial validation is not acceptable for any software change", "B. No validation; software updates are tested and certified by the vendor before release", "C. Re-verification of allele-calling performance using previously typed reference samples to confirm the update has not introduced errors", "D. Notification to ASHI within 7 days; clinical use may begin immediately after notification"], answer:"C" },
   { id:56, domain:"3-C", text:"An IMGT/HLA database update renames a commonly reported allele. The laboratory director MUST:", choices:["A. Use both old and new nomenclature simultaneously in all reports until further guidance is issued", "B. Continue using the old allele name until the next ASHI accreditation inspection", "C. Update the LIS and reporting tools to reflect the new nomenclature; communicate the change to clinical teams", "D. Request an ASHI waiver to use the old nomenclature for one additional year to allow orderly transition"], answer:"C" },
-  { id:57, domain:"3-C", text:"A histocompatibility laboratory participates in an external proficiency testing program for an analyte covered by an applicable CMS-approved PT program. Which statement BEST describes the laboratory's PT obligation?", choices:["A. Participation is required only once annually, regardless of the analyte or PT program", "B. Participation frequency is determined by the applicable CLIA requirements and the approved PT program; it should not be assumed that every HLA analyte has the same universal frequency", "C. Every HLA analyte requires exactly four PT events per year because HLA testing is high complexity", "D. PT participation is optional when the laboratory is accredited by ASHI"], answer:"B" },
+  { id:57, domain:"3-C", text:"Under CLIA regulations, the MINIMUM required participation frequency for external proficiency testing for each regulated HLA analyte is:", choices:["A. Once per year with 100% accuracy on all graded challenges", "B. Four times per year; HLA testing is classified as high-complexity requiring quarterly PT", "C. Twice per year", "D. Three times per year with satisfactory performance on at least 80% of graded challenges per event"], answer:"D" },
   { id:58, domain:"3-C", text:"A laboratory receives a request to perform HLA typing on DNA extracted from a formalin-fixed paraffin-embedded (FFPE) biopsy from a deceased donor where fresh tissue is unavailable. The laboratory director SHOULD advise:", choices:["A. Serology-based typing is preferred for FFPE because molecular methods always fail on fixed tissue", "B. FFPE typing is routine and requires no modification to standard protocols", "C. FFPE tissue cannot be used for any molecular HLA typing method; the test must be declined", "D. DNA extraction from FFPE tissue is feasible but yields fragmented DNA; molecular typing with modified protocols is possible"], answer:"D" },
   // ── DOMAIN 4-A: Scientific Principles ──
   { id:59, domain:"4-A", text:"The peptide-binding groove of HLA Class I molecules preferentially accommodates peptides of what length, and what structural feature determines this?", choices:["A. 30-50 amino acids; Class I molecules bind intact protein domains for processing and re-presentation", "B. 5-6 amino acids; the groove is limited by hydrophobic anchor residues at positions 1 and 6", "C. 8-10 amino acids; the closed-ended groove constrains peptide length with anchor residues at positions 2 and 9 contacting allele-specific pockets", "D. 13-25 amino acids; the open-ended groove allows longer peptides to extend beyond the groove ends"], answer:"C" },
@@ -734,7 +828,8 @@ const QUESTIONS = [
   // ── DOMAIN 4-A: Scientific Principles ──
   { id:124, domain:"4-A", text:"The anti-human globulin (AHG) enhancement step in the CDC crossmatch improves sensitivity by:", choices:["A. Directly activating complement to increase cell lysis beyond what antibody alone achieves", "B. Bridging non-complement-fixing IgG antibodies on the cell surface with secondary anti-human IgG antibodies", "C. Inhibiting the prozone effect that would otherwise reduce CDC sensitivity at very high antibody concentrations", "D. Increasing the density of target HLA antigens on the lymphocyte surface by cross-linking HLA molecules"], answer:"B" },
   // ── DOMAIN 4-B: Clinical Ramifications ──
-{ id:125, domain:"4-B", text:"A patient develops de novo DSA against HLA-DQ7 at 14 months post-kidney transplant. A concurrent protocol biopsy is C4d-negative but shows focal microvascular inflammation. The MOST appropriate interpretation is:", choices:["A. The dnDSA is clinically insignificant because it targets Class II rather than Class I HLA", "B. C4d-negative status excludes antibody-mediated rejection in the absence of tubulitis", "C. The findings raise concern for possible antibody-mediated injury, but additional clinical and pathologic criteria are needed before diagnosing AMR", "D. De novo DSA plus any microvascular inflammation automatically establishes C4d-negative AMR regardless of other findings"], answer:"C" },  // ── DOMAIN 1-A: Quality Assurance ──
+  { id:125, domain:"4-B", text:"A patient develops de novo DSA against HLA-DQ7 at 14 months post-kidney transplant. A concurrent protocol biopsy is C4d-negative but shows focal microvascular inflammation. The MOST appropriate interpretation is:", choices:["A. DQ7-specific de novo DSA is less clinically dangerous than Class I DSA and requires no intervention regardless of biopsy findings", "B. Microvascular inflammation without tubulitis excludes all forms of rejection; the dnDSA is incidental", "C. C4d-negative biopsy excludes AMR; the dnDSA is not clinically significant in this context", "D. C4d-negative AMR is a well-recognized Banff entity; de novo DSA with microvascular inflammation on biopsy fulfills criteria for C4d-negative AMR even without C4d staining"], answer:"D" },
+  // ── DOMAIN 1-A: Quality Assurance ──
   { id:126, domain:"1-A", text:"A laboratory director is reviewing a case in which a positive B-cell flow crossmatch was reported without prior director review due to a technologist bypassing the LIS hold. The MOST comprehensive corrective action includes:", choices:["A. Investigating the protocol deviation; issuing an NCE report; retraining staff on LIS authorization; reviewing whether the result was clinically acted upon", "B. Counseling only the technologist; this is a staff behavior issue not requiring system changes", "C. Reporting the technologist to ASHI immediately without an internal investigation", "D. Retroactively approving the report since the result was eventually reviewed anyway"], answer:"A" },
   // ── DOMAIN 1-B: Fiscal Management ──
   { id:127, domain:"1-B", text:"A laboratory director evaluates the cost effectiveness of a virtual crossmatch strategy replacing prospective CDC crossmatch for non-sensitized patients. The cost savings calculation SHOULD include:", choices:["A. Only reagent savings from eliminating CDC crossmatch materials", "B. Reagent and labor cost savings from eliminated prospective crossmatches, organ utilization improvement (reduced cold ischemia enabling better organ quality)", "C. Only the organ utilization benefit; reagent costs for CDC crossmatch are negligible", "D. Virtual crossmatch has no cost advantage because high-resolution typing costs more than CDC crossmatch reagents"], answer:"B" },
@@ -897,6 +992,16 @@ let answers  = {};   // {id: {sel,correct}}
 let bookmarks= new Set();
 let animating= false;
 let selLetter= null;
+let filterType = 'ALL';
+let filterDomainValue = 'ALL';
+let timedActive = false;
+let timedCount = 10;
+let timedRemaining = 0;
+let timedTotal = 0;
+let timedAnswered = 0;
+let timedCorrect = 0;
+let timedTimerId = null;
+let timedQuestionIds = [];
 
 function load(){
   try{
@@ -904,6 +1009,8 @@ function load(){
     const b=localStorage.getItem('lde_b'); if(b) bookmarks=new Set(JSON.parse(b));
     const i=localStorage.getItem('lde_i'); if(i) cur=Math.min(+i,order.length-1);
     const s=localStorage.getItem('lde_s'); if(s) shuffle=(s==='1');
+    const ft=localStorage.getItem('lde_ft'); if(ft) filterType=ft;
+    const fd=localStorage.getItem('lde_fd'); if(fd) filterDomainValue=fd;
   }catch(e){}
 }
 function save(){
@@ -912,6 +1019,8 @@ function save(){
     localStorage.setItem('lde_b',JSON.stringify([...bookmarks]));
     localStorage.setItem('lde_i',cur);
     localStorage.setItem('lde_s',shuffle?'1':'0');
+    localStorage.setItem('lde_ft',filterType);
+    localStorage.setItem('lde_fd',filterDomainValue);
   }catch(e){}
 }
 
@@ -942,7 +1051,10 @@ function buildCard(idx){
 
   div.innerHTML=`
     <div class="card-meta">
-      <div class="dom-badge">Domain ${q.domain}</div>
+      <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+        <div class="dom-badge">Domain ${q.domain}</div>
+        ${ans?`<div class="answer-status ${ans.correct?'correct':'incorrect'}">Answered · ${ans.correct?'Correct':'Incorrect'}</div>`:'<div class="answer-status">Not answered</div>'}
+      </div>
       <button class="bm-btn ${bm?'on':''}" id="bm${q.id}" onclick="toggleBM(${q.id})">${bm?'&#9733;':'&#9734;'}</button>
     </div>
     <div class="q-stem">${q.text}</div>
@@ -1046,6 +1158,17 @@ function pick(qid,letter,el){
       <button class="srch-btn" onclick="gImages(${qid})">Image Search</button>
     </div>`;
     rr.classList.add('show');
+    const card=choices.closest('.qcard');
+    const status=card?.querySelector('.answer-status');
+    if(status){
+      status.textContent=`Answered · ${correct?'Correct':'Incorrect'}`;
+      status.className=`answer-status ${correct?'correct':'incorrect'}`;
+    }
+    if(timedActive){
+      timedAnswered++;
+      if(correct) timedCorrect++;
+      updateTimedProgress();
+    }
     return;
   }
 
@@ -1077,9 +1200,10 @@ function goPrev(){
   }
 }
 function updateProg(){
-  const pct=((cur+1)/order.length)*100;
+  const total=order.length;
+  const pct=total>0?((cur+1)/total)*100:0;
   document.getElementById('prog-fill').style.width=pct+'%';
-  document.getElementById('prog-label').textContent=`Q ${cur+1} / ${order.length}`;
+  document.getElementById('prog-label').textContent=total>0?`Q ${cur+1} / ${total}`:'No questions';
 }
 
 // ═══════════════════════
@@ -1115,7 +1239,7 @@ vp.addEventListener('touchend',e=>{
 },{passive:true});
 
 // ═══════════════════════
-// SEARCH
+// SEARCH + FILTER
 // ═══════════════════════
 let searchOpen=false;
 function toggleSearch(){
@@ -1124,42 +1248,84 @@ function toggleSearch(){
   document.getElementById('search-btn').classList.toggle('active-mode',searchOpen);
   if(!searchOpen){
     document.getElementById('search-input').value='';
-    resetFilter();
+    applyFilters();
   } else {
     setTimeout(()=>document.getElementById('search-input').focus(),100);
   }
 }
 function handleSearch(val){
-  const v=val.trim().toLowerCase();
-  if(!v){ resetFilter(); return; }
-  filtered=QUESTIONS.filter(q=>q.text.toLowerCase().includes(v)||q.domain.toLowerCase().includes(v));
-  order=filtered.map((_,i)=>i);
-  cur=0; selLetter=null;
-  if(filtered.length>0){ renderCard(0,'none'); updateProg(); }
+  applyFilters(val.trim().toLowerCase());
 }
-function resetFilter(){
-  const active=document.querySelector('.pill.on');
-  const dom=active?active.dataset.domain:'ALL';
-  filtered=dom==='ALL'?[...QUESTIONS]:QUESTIONS.filter(q=>q.domain===dom);
-  applyOrder();
+function toggleFilterMenu(e){
+  e?.stopPropagation();
+  document.getElementById('filter-menu').classList.toggle('open');
 }
-
-// ═══════════════════════
-// DOMAIN FILTER
-// ═══════════════════════
-function filterDomain(el){
-  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('on'));
-  el.classList.add('on');
-  const dom=el.dataset.domain;
-  filtered=dom==='ALL'?[...QUESTIONS]:QUESTIONS.filter(q=>q.domain===dom);
-  applyOrder();
+function updateFilterMenu(){
+  document.querySelectorAll('#filter-menu .filter-option').forEach(btn=>{
+    const group=btn.dataset.group;
+    const value=btn.dataset.filter;
+    const on=(group==='type' ? filterType : filterDomainValue)===value;
+    btn.classList.toggle('on',on);
+  });
+  const activeCount=(filterType!=='ALL'?1:0)+(filterDomainValue!=='ALL'?1:0);
+  const count=document.getElementById('filter-count');
+  count.textContent=activeCount;
+  count.style.display=activeCount?'flex':'none';
+  document.getElementById('filter-btn').classList.toggle('active-mode',activeCount>0);
 }
-function applyOrder(){
+function selectFilter(group,value){
+  if(group==='type') filterType=value;
+  else filterDomainValue=value;
+  updateFilterMenu();
+  applyFilters();
+  document.getElementById('filter-menu').classList.remove('open');
+  save();
+}
+function applyFilters(searchTerm=''){
+  filtered=QUESTIONS.filter(q=>{
+    const domainOK=filterDomainValue==='ALL' || q.domain===filterDomainValue;
+    let typeOK=true;
+    if(filterType==='UNANSWERED') typeOK=!answers[q.id];
+    else if(filterType==='INCORRECT') typeOK=!!answers[q.id] && !answers[q.id].correct;
+    else if(filterType==='SAVED') typeOK=bookmarks.has(q.id);
+    const searchOK=!searchTerm || q.text.toLowerCase().includes(searchTerm) || q.domain.toLowerCase().includes(searchTerm);
+    return domainOK && typeOK && searchOK;
+  });
   order=filtered.map((_,i)=>i);
   if(shuffle) shuffleArr(order);
   cur=0; selLetter=null;
-  renderCard(0,'none'); updateProg();
+  if(filtered.length>0){
+    renderCard(0,'none');
+  } else {
+    const vp=document.getElementById('viewport');
+    const old=vp.querySelector('.qcard'); if(old) old.remove();
+    showEmptyFilterState();
+  }
+  updateProg();
+  updateFilterMenu();
 }
+function showEmptyFilterState(){
+  const vp=document.getElementById('viewport');
+  const old=vp.querySelector('.filter-empty'); if(old) old.remove();
+  const div=document.createElement('div');
+  div.className='filter-empty empty-state';
+  div.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:30px;';
+  const label=filterType==='UNANSWERED'?'No unanswered questions left in this set.':filterType==='INCORRECT'?'No incorrect questions in this set yet.':filterType==='SAVED'?'No saved questions in this set.':'No questions match this filter.';
+  div.innerHTML=label+'<br><button class="srch-btn" style="margin-top:14px;max-width:180px;" onclick="selectFilter(\'type\',\'ALL\')">Show all</button>';
+  vp.appendChild(div);
+}
+function resetFilter(){
+  filterType='ALL';
+  filterDomainValue='ALL';
+  const input=document.getElementById('search-input'); if(input) input.value='';
+  applyFilters();
+  document.getElementById('filter-menu').classList.remove('open');
+  save();
+}
+function filterDomain(el){
+  selectFilter('domain',el.dataset.domain);
+}
+function applyOrder(){ applyFilters(); }
 
 // ═══════════════════════
 // SHUFFLE
@@ -1178,6 +1344,88 @@ function toggleShuffle(){
   if(shuffle) shuffleArr(order);
   cur=0; selLetter=null;
   renderCard(0,'none'); updateProg(); save();
+}
+
+// ═══════════════════════
+// TIMED PRACTICE
+// ═══════════════════════
+function openTimedPractice(){
+  if(timedActive){ showToast('Timed practice already running'); return; }
+  const available=filtered.length;
+  document.getElementById('timed-set-note').textContent=`Current filter: ${available} question${available===1?'':'s'} available.`;
+  document.getElementById('timed-page').classList.add('open');
+}
+function closeTimedPractice(){
+  document.getElementById('timed-page').classList.remove('open');
+}
+function selectTimedCount(btn){
+  timedCount=+btn.dataset.timedCount;
+  document.querySelectorAll('[data-timed-count]').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+}
+function startTimedPractice(){
+  if(filtered.length===0){ showToast('No questions available for this filter'); return; }
+  const count=Math.min(timedCount,filtered.length);
+  const pool=filtered.map((_,i)=>i);
+  shuffleArr(pool);
+  timedQuestionIds=pool.slice(0,count).map(i=>filtered[i].id);
+  // One minute per question.
+  timedTotal=count*60;
+  timedRemaining=timedTotal;
+  timedAnswered=0;
+  timedCorrect=0;
+  timedActive=true;
+  timedTimerId=setInterval(()=>{
+    timedRemaining--;
+    updateTimedProgress();
+    if(timedRemaining<=0) endTimedPractice(true);
+  },1000);
+
+  filtered=timedQuestionIds.map(id=>QUESTIONS.find(q=>q.id===id)).filter(Boolean);
+  order=filtered.map((_,i)=>i);
+  cur=0; selLetter=null;
+  document.getElementById('timed-page').classList.remove('open');
+  document.getElementById('timer-wrap').classList.add('show');
+  document.getElementById('timer-btn').classList.add('active-mode');
+  renderCard(0,'none'); updateProg(); updateTimedProgress();
+  showToast(`${count}-question timed practice started`);
+}
+function updateTimedProgress(){
+  if(!timedActive) return;
+  const m=Math.floor(timedRemaining/60).toString().padStart(2,'0');
+  const sec=(timedRemaining%60).toString().padStart(2,'0');
+  const el=document.getElementById('timer-display');
+  el.textContent=`${m}:${sec}`;
+  el.classList.toggle('warn',timedRemaining<=Math.min(60,timedTotal*0.15));
+  document.getElementById('timer-label').textContent=`Timed · ${timedAnswered}/${timedTotal/60} answered`;
+}
+function stopTimedPractice(){
+  if(!timedActive) return;
+  endTimedPractice(false);
+}
+function endTimedPractice(timeUp){
+  if(timedTimerId){ clearInterval(timedTimerId); timedTimerId=null; }
+  const count=timedQuestionIds.length;
+  timedActive=false;
+  document.getElementById('timer-wrap').classList.remove('show');
+  document.getElementById('timer-btn').classList.remove('active-mode');
+
+  const score=timedAnswered?Math.round((timedCorrect/timedAnswered)*100):0;
+  const completed=timedAnswered;
+  const missed=Math.max(0,count-timedAnswered);
+  const msg=timeUp
+    ? `Time's up — ${timedCorrect}/${completed} correct, ${missed} unanswered.`
+    : `Timed practice ended — ${timedCorrect}/${completed} correct, ${missed} unanswered.`;
+  showToast(msg);
+
+  // Restore the user's selected filters after the session.
+  applyFilters();
+  if(filtered.length) {
+    const nextId=timedQuestionIds.find(id=>answers[id]) || timedQuestionIds[0];
+    const idx=filtered.findIndex(q=>q.id===nextId);
+    if(idx>=0){ cur=idx; selLetter=null; renderCard(idx,'none'); updateProg(); }
+  }
+  timedQuestionIds=[];
 }
 
 // ═══════════════════════
@@ -1213,6 +1461,8 @@ function gImages(qid){
 function showView(v){
   document.getElementById('stats-page').classList.remove('open');
   document.getElementById('saved-page').classList.remove('open');
+  document.getElementById('timed-page').classList.remove('open');
+  document.getElementById('filter-menu').classList.remove('open');
   document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('on'));
 
   if(v==='stats'){
@@ -1292,10 +1542,11 @@ function buildSaved(){
 }
 function jumpTo(qid){
   showView('study');
+  filterType='ALL';
+  filterDomainValue='ALL';
   filtered=[...QUESTIONS];
   order=filtered.map((_,i)=>i);
-  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('on'));
-  document.querySelector('.pill[data-domain="ALL"]').classList.add('on');
+  updateFilterMenu();
   const idx=filtered.findIndex(q=>q.id===qid);
   if(idx>=0){ cur=idx; selLetter=null; renderCard(idx,'none'); updateProg(); }
 }
@@ -1309,11 +1560,19 @@ function showToast(msg){
   setTimeout(()=>t.classList.remove('show'),1700);
 }
 
+document.addEventListener('click',e=>{
+  const menu=document.getElementById('filter-menu');
+  const btn=document.getElementById('filter-btn');
+  if(menu?.classList.contains('open') && !menu.contains(e.target) && !btn.contains(e.target)) menu.classList.remove('open');
+});
+
 // ═══════════════════════
 // INIT
 // ═══════════════════════
 load();
 if(shuffle){ shuffleArr(order); document.getElementById('shuffle-btn').classList.add('active-mode'); }
+updateFilterMenu();
+applyFilters();
 if(localStorage.getItem('lde_i')!==null){
   // returning user with saved progress — skip intro, resume where they left off
   startApp();
